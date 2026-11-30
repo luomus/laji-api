@@ -60,7 +60,6 @@ export class RedisCacheService implements OnModuleInit, OnApplicationShutdown {
 		return this.client.lSet(key, index, JSON.stringify(element));
 	}
 
-
 	async getKeysByPrefix(prefix: string): Promise<string[]> {
 		const keys: string[] = [];
 		for await (const key of this.client.scanIterator({
@@ -71,4 +70,7 @@ export class RedisCacheService implements OnModuleInit, OnApplicationShutdown {
 		return keys;
 	}
 
+	flush() {
+		return this.client.flushAll();
+	}
 }

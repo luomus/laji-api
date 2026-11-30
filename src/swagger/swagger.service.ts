@@ -264,6 +264,7 @@ export class SwaggerService {
 				DECORATORS.API_EXCLUDE_ENDPOINT,
 				controllerClassMethod,
 			);
+
 			if (isExcluded) {
 				return map;
 			}
@@ -271,7 +272,8 @@ export class SwaggerService {
 			const controllerPath = Reflect.getMetadata(PATH_METADATA, controllerClass) as string;
 			const methodPath = Reflect.getMetadata(PATH_METADATA, controllerClassMethod) as string;
 
-			const path = `/${controllerPath}/${methodPath.replace(/^\//, "").replace(/:([^/]+)/g, "{$1}")}`
+			const _controllerPath = controllerPath ? `/${controllerPath}` : "";
+			const path = `${_controllerPath}/${methodPath.replace(/^\//, "").replace(/:([^/]+)/g, "{$1}")}`
 				.replace(/\/$/, "");
 			const httpMethod = Reflect.getMetadata(METHOD_METADATA, controllerClassMethod) as number;
 			map[path] = { ...map[path], [RequestMethod[httpMethod]!.toLowerCase()]: personTokenConfig };

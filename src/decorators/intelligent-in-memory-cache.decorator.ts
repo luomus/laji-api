@@ -1,5 +1,7 @@
 import { Logger } from "@nestjs/common";
 
+export const intelligentInMemoryCacheRegister: any[] = [];
+
 /**
  * A cache solution which automatically performs the following "job" (optionally periodically):
  *
@@ -30,6 +32,7 @@ export const IntelligentInMemoryCache = () => (target: any) => {
 	// Make a `onApplicationBootstrap()` method that warms up by calling the `warmup()` method.
 	const originalOnApplicationBootstrap = target.prototype.onApplicationBootstrap;
 	target.prototype.onApplicationBootstrap = async function() {
+		intelligentInMemoryCacheRegister.push(this);
 		const start = Date.now();
 		void (async () => {
 			try {
