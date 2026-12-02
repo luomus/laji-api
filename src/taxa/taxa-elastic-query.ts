@@ -27,8 +27,7 @@ export const buildElasticQuery = (
 		applyFiltersToElasticQuery(withSimpleFiltersFromQuery(query, filters), filtersSchema!)
 	)({
 		_source: { excludes: ["multimedia", "descriptions", "redListEvaluations", "latestRedListEvaluation"] },
-		query: { },
-		track_total_hits: true
+		query: { }
 	});
 };
 
@@ -221,3 +220,4 @@ const addToBooleanQueryFilterMustNot = (param: string, arg: string[], elasticQ: 
 	} as ElasticQueryBoolNode } });
 	return elasticQ;
 };
+
