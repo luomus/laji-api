@@ -5,7 +5,6 @@ import { center } from "@turf/center";
 import { explode } from "@turf/explode";
 import { buffer } from "@turf/buffer";
 import { booleanContains } from "@turf/boolean-contains";
-import { ElasticService } from "src/elastic/elastic.service";
 import { Lang, MultiLang, MultiLangDto } from "src/common.dto";
 import { translateMaybeMultiLang } from "src/lang/lang.service";
 import { GLOBAL_CLIENT } from "src/provider-tokens";
@@ -13,6 +12,7 @@ import { RestClientService } from "src/rest-client/rest-client.service";
 import { ConfigService } from "@nestjs/config";
 import { Location } from "./coordinates.dto";
 import { firstFromNonEmptyArr } from "src/utils";
+import { ElasticResponse } from "src/elastic/elastic.service";
 
 export const FINLAND_BOUNDS: Polygon = {
 	type: "Polygon",
@@ -31,7 +31,6 @@ export class CoordinatesService {
 	private logger = new Logger(CoordinatesService.name);
 
 	constructor(
-		private elasticService: ElasticService,
 		@Inject(GLOBAL_CLIENT) private globalClient: RestClientService,
 		private config: ConfigService
 	) {}
@@ -63,7 +62,16 @@ export class CoordinatesService {
 	}
 
 	private async fetchElastic(geoJSON: GeoJSON, lang: Lang): Promise<Location[]> {
-		const { hits } = await this.elasticService.search<LocationElastic>("location", geometryToESQuery(geoJSON));
+		const { hits } = await this.globalClient.post<ElasticResponse<LocationElastic>>(
+			`${this.config.get("ELASTIC_OLD_HOST")}/location/_search`,
+			geometryToESQuery(geoJSON),
+			{
+				headers: {
+					authorization: this.config.get("ELASTIC_OLD_AUTH"),
+					"Content-Type": "application/json"
+				}
+			}
+		);
 		const results: Location[] = hits.hits.map(hit => {
 			const { name, description, qname } = hit["_source"];
 			const { _type } = hit;
