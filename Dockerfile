@@ -1,7 +1,7 @@
 # This Dockerfile is for running the app in production. It is be connected to Redis with docker-compose.yml.
 
 # Use the official Node.js image as the base image
-FROM node:20-bullseye
+FROM node:22.23.4-bookworm-slim
 
 # Set the working directory inside the container
 WORKDIR /app

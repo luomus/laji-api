@@ -48,8 +48,6 @@ services:
   redis:
     image: redis:latest
     restart: always
-    ports:
-      - "6379:6379"
 
 volumes:
   grafana_data:  # Define the volume for Grafana so the state is saved to disk
