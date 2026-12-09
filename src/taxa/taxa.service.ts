@@ -94,7 +94,7 @@ export class TaxaService {
 			id: [id],
 			checklistVersion: ChecklistVersion.current,
 			...query
-		})).hits.hits;
+		}, { darkTaxon: true })).hits.hits;
 		if (!taxon) {
 			throw new HttpException("Taxon not found", 404);
 		}
