@@ -62,7 +62,7 @@
     "http-proxy-middleware": "^3.0.11",
     "jsonpath-plus": "^10.3.0",
     "memoizee": "^0.4.15",
-    "nodemailer": "^6.9.5",
+    "nodemailer": "^8.0.11",
     "pino": "^10.1.0",
     "rdflib": "^2.2.32",
     "redis": "^4.6.13",
