@@ -22,7 +22,7 @@ export class RedisCacheService implements OnModuleInit, OnApplicationShutdown {
 	}
 
 	async onApplicationShutdown() {
-		await this.client.disconnect();
+		await this.client.close();
 	}
 
 	async get<T>(key: string) {
@@ -39,8 +39,10 @@ export class RedisCacheService implements OnModuleInit, OnApplicationShutdown {
 	}
 
 	async patternDel(pattern: string) {
-		for await (const key of this.client.scanIterator({ MATCH: pattern })) {
-			await this.client.unlink(key);
+		for await (const keys of this.client.scanIterator({ MATCH: pattern })) {
+			if (keys.length) {
+				await this.client.unlink(keys);
+			}
 		}
 	}
 
@@ -62,10 +64,10 @@ export class RedisCacheService implements OnModuleInit, OnApplicationShutdown {
 
 	async getKeysByPrefix(prefix: string): Promise<string[]> {
 		const keys: string[] = [];
-		for await (const key of this.client.scanIterator({
+		for await (const batch of this.client.scanIterator({
 			MATCH: `${prefix}*`,
 		})) {
-			keys.push(key);
+			keys.push(...batch);
 		}
 		return keys;
 	}
