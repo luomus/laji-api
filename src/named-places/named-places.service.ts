@@ -147,6 +147,15 @@ export class NamedPlacesService {
 
 		await this.checkWriteAccess(existing, person);
 
+		if (!person?.isImporter()) {
+			if (place.collectionID !== existing.collectionID) {
+				throw new LocalizedException("NAMED_PLACE_CANT_CHANGE_COLLECTION", 422);
+			}
+			if (place.public !== existing.public) {
+				throw new LocalizedException("NAMED_PLACE_CANT_CHANGE_PUBLIC", 422);
+			}
+		}
+
 		if (person
 			&& !person.isImporter()
 			&& existing.owners.includes(person.id)

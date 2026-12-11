@@ -164,6 +164,16 @@
 		"sv": "Du har inte access till denna plats",
 		"fi": "Sinulla ei ole pääsyä tähän paikkaan"
 	},
+	"NAMED_PLACE_CANT_CHANGE_COLLECTION": {
+		"en": "The collection of a named place can't be changed",
+		"sv": "Samlingen för en named place kan inte ändras",
+		"fi": "Nimetyn paikan kokoelmaa ei voi vaihtaa"
+	},
+	"NAMED_PLACE_CANT_CHANGE_PUBLIC": {
+		"en": "The publicity of a named place can't be changed",
+		"sv": "Public för en named place kan inte ändras",
+		"fi": "Nimetyn paikan julkisuutta ei voi vaihtaa"
+	},
 	"NAMED_PLACE_NO_FORM_PERMISSION_FOR_CREATING_PUBLIC": {
 		"en": "Insufficient permission to form to make public named places",
 		"sv": "Otillräckliga rättigheter till formen för att skapa public named places",
@@ -172,7 +182,7 @@
 	"NAMED_PLACE_ADDING_PUBLIC_NOT_ALLOWED_FOR_FORM": {
 		"en": "Adding public places for this form isn't allowed",
 		"sv": "Att lägga till public places för denna form är inte tillåtet",
-		"fi": "Public-paikkojen lisääminen tälle formille ei ole sallittua"
+		"fi": "Julkisten paikkojen lisääminen tälle lomakkeelle ei ole sallittua"
 	},
 	"VALIDATION_EXCEPTION": {
 		"en": "Validation exception",
