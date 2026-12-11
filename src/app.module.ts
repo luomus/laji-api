@@ -73,7 +73,7 @@ import { GoogleModule } from "./google/google.module";
 		ConfigModule.forRoot({ isGlobal: true }),
 		TypeOrmModule.forRootAsync({
 			useFactory: () => ({
-				type: "sqlite",
+				type: "better-sqlite3",
 				database: "./api-users.db",
 				entities: [ApiUserEntity],
 				synchronize: true,
