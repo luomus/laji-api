@@ -112,7 +112,7 @@ export const isNotClause = <T>(clause:
  */
 export type Query<T> = HigherClause<T, Operation> | LiteralMapClause<T, Operation>;
 
-const RESERVED_SYNTAX =  ["\"", " AND ", " OR ", " NOT ", "(", ")"];
+const RESERVED_SYNTAX =  ["\"", "\\", " AND ", " OR ", " NOT ", "(", ")"];
 
 export const parseQuery = <T>(...queries: HigherClause<T, Operation>): string => {
 	const withBracketsIfNeeded = (

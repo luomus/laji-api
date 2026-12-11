@@ -113,6 +113,10 @@ describe("parseQuery", () => {
 		expect(() => parseQuery<Schema>(and({ foo: "\" attack" }))).toThrowError();
 	});
 
+	it("protected against injection by '\' as attack vector", () => {
+		expect(() => parseQuery<Schema>({ foo: "\\ attack" })).toThrow();
+	});
+
 	it("protected against injection by '(' as attack vector", () => {
 		expect(() => parseQuery<Schema>(and({ foo: "( attack" }))).toThrowError();
 	});
