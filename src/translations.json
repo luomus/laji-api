@@ -45,9 +45,9 @@
 		"fi": "Virheellinen linjalaskenta-lyhennemuoto. Merkintää (A) saa käyttää vain, kun tyyppi on O tai Y"
 	},
 	"ANNOTATION_CREATE_SHOULDNT_HAVE_ID": {
-		"en": "You should not specify ID when adding primary data!",
-		"sv": "Du ska inte ange ID när du lägger till primärdata!",
-		"fi": "ID:tä ei tule määrittää, kun lisätään primääridataa!"
+		"en": "You should not specify ID when adding primary data",
+		"sv": "Du ska inte ange ID när du lägger till primärdata",
+		"fi": "ID:tä ei tule määrittää, kun lisätään primääridataa"
 	},
 	"ANNOTATION_BAD_TAG_ID": {
 		"en": "Bad tag ${id}",
@@ -275,9 +275,9 @@
 		"fi": "Kyseisessä sijainnissa on jo olemassa nimetty paikka"
 	},
 	"DOCUMENT_VALIDATION_PROPERTY_UNKNOWN_TO_FORM": {
-		"en": "Property not in form schema!",
-		"sv": "Egenskapen finns inte i formulärets schema!",
-		"fi": "Kenttä ei ole lomakkeen skeemassa!"
+		"en": "Property not in form schema",
+		"sv": "Egenskapen finns inte i formulärets schema",
+		"fi": "Kenttä ei ole lomakkeen skeemassa"
 	},
 	"DOCUMENT_NO_EDIT_RIGHTS_TO_FORM": {
 		"en": "Insufficient rights to use the form",
