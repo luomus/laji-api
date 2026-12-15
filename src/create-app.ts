@@ -55,6 +55,9 @@ const configure = async (app: App) => {
 	});
 	app.useBodyParser("json", { limit: "10mb" });
 	app.useStaticAssets("static");
+	const server = app.getHttpServer();
+	// Allow 10 minutes to receive the complete request body.
+	server.requestTimeout = 10 * 60 * 1000;
 	return app;
 };
 
