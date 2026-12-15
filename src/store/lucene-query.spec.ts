@@ -1,4 +1,4 @@
-import { parseQuery, getQueryVocabulary } from "./store-query";
+import { parseQuery, getQueryVocabulary } from "./lucene-query";
 
 type Schema = { foo: string | boolean | number, bar: boolean, baz: number, barbabar: number };
 
@@ -111,6 +111,10 @@ describe("parseQuery", () => {
 
 	it("protected against injection by '\"' as attack vector", () => {
 		expect(() => parseQuery<Schema>(and({ foo: "\" attack" }))).toThrowError();
+	});
+
+	it("protected against injection by '\' as attack vector", () => {
+		expect(() => parseQuery<Schema>({ foo: "\\ attack" })).toThrow();
 	});
 
 	it("protected against injection by '(' as attack vector", () => {

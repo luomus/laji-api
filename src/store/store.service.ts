@@ -2,10 +2,10 @@ import { RestClientService, RestClientOptions, HasMaybeSerializeInto }  from "sr
 import { getAllFromPagedResource, paginateAlreadyPaginated } from "src/pagination.utils";
 import { JSONObjectSerializable, KeyOf, MaybeArray, hasKey, isObject, omitForKeys } from "src/typing.utils";
 import { PaginatedDto } from "src/pagination.dto";
-import { parseQuery, Query } from "./store-query";
+import { parseQuery, Query } from "./lucene-query";
 import { asArray, doForDefined } from "src/utils";
 import { Injectable, Logger } from "@nestjs/common";
-import { QueryCacheOptions, StoreCacheOptions, getCacheKeyForQuery, getCacheKeyForResource } from "./store-cache";
+import { QueryCacheOptions, StoreCacheOptions, getCacheKeyForQuery, getCacheKeyForResource } from "./lucene-cache";
 import { RedisCacheService } from "src/redis-cache/redis-cache.service";
 import { AxiosRequestConfig } from "axios";
 import { StoreDeleteResponse } from "./store.dto";

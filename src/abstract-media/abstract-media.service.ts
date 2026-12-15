@@ -145,9 +145,7 @@ export class AbstractMediaService<T extends MediaType> {
 
 	private mediaToMeta(media: Media<T>, person?: Person, current: Partial<Media<T>> = {}): PartialMeta {
 		const uploadedBy = current.uploadedBy
-			|| person?.isImporter()
-			? media.uploadedBy
-			: person?.id;
+			?? (person?.isImporter() ? media.uploadedBy : person?.id);
 		return {
 			capturers: media.capturerVerbatim || [],
 			rightsOwner: media.intellectualOwner || "",

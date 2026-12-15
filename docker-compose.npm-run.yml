@@ -1,26 +1,24 @@
 # This file is for running any npm commands in docker.
 
-version: "3.8"
-
 services:
   npm-run:
     build:
       context: .
       dockerfile: Dockerfile.npm-run
     ports:
-      - "${PORT:-3004}:3004"  # Default to 3004 if PORT is not set
+      - "${PORT:-3005}:3005"  # Default to 3005 if PORT is not set
     environment:
-      - REDIS_URL=redis://localhost:6379
+      - REDIS_URL=redis://redis:6379
     volumes:
       - .:/app
-    network_mode: "host"
+    #network_mode: "host"
     depends_on:
       - redis
     entrypoint: ["npm", "run"]  # Always run `npm run` by default
     command: ["start"]  # Default argument (overridden if custom command given)
 
   redis:
-    image: redis:latest
+    image: redis:7
     restart: always
-    ports:
-      - "6379:6379"
+    # ports:
+    #   - "6379:6379"

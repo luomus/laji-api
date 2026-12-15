@@ -45,9 +45,9 @@
 		"fi": "Virheellinen linjalaskenta-lyhennemuoto. Merkintää (A) saa käyttää vain, kun tyyppi on O tai Y"
 	},
 	"ANNOTATION_CREATE_SHOULDNT_HAVE_ID": {
-		"en": "You should not specify ID when adding primary data!",
-		"sv": "Du ska inte ange ID när du lägger till primärdata!",
-		"fi": "ID:tä ei tule määrittää, kun lisätään primääridataa!"
+		"en": "You should not specify ID when adding primary data",
+		"sv": "Du ska inte ange ID när du lägger till primärdata",
+		"fi": "ID:tä ei tule määrittää, kun lisätään primääridataa"
 	},
 	"ANNOTATION_BAD_TAG_ID": {
 		"en": "Bad tag ${id}",
@@ -164,6 +164,16 @@
 		"sv": "Du har inte access till denna plats",
 		"fi": "Sinulla ei ole pääsyä tähän paikkaan"
 	},
+	"NAMED_PLACE_CANT_CHANGE_COLLECTION": {
+		"en": "The collection of a named place can't be changed",
+		"sv": "Samlingen för en named place kan inte ändras",
+		"fi": "Nimetyn paikan kokoelmaa ei voi vaihtaa"
+	},
+	"NAMED_PLACE_CANT_CHANGE_PUBLIC": {
+		"en": "The publicity of a named place can't be changed",
+		"sv": "Public för en named place kan inte ändras",
+		"fi": "Nimetyn paikan julkisuutta ei voi vaihtaa"
+	},
 	"NAMED_PLACE_NO_FORM_PERMISSION_FOR_CREATING_PUBLIC": {
 		"en": "Insufficient permission to form to make public named places",
 		"sv": "Otillräckliga rättigheter till formen för att skapa public named places",
@@ -172,7 +182,7 @@
 	"NAMED_PLACE_ADDING_PUBLIC_NOT_ALLOWED_FOR_FORM": {
 		"en": "Adding public places for this form isn't allowed",
 		"sv": "Att lägga till public places för denna form är inte tillåtet",
-		"fi": "Public-paikkojen lisääminen tälle formille ei ole sallittua"
+		"fi": "Julkisten paikkojen lisääminen tälle lomakkeelle ei ole sallittua"
 	},
 	"VALIDATION_EXCEPTION": {
 		"en": "Validation exception",
@@ -265,9 +275,9 @@
 		"fi": "Kyseisessä sijainnissa on jo olemassa nimetty paikka"
 	},
 	"DOCUMENT_VALIDATION_PROPERTY_UNKNOWN_TO_FORM": {
-		"en": "Property not in form schema!",
-		"sv": "Egenskapen finns inte i formulärets schema!",
-		"fi": "Kenttä ei ole lomakkeen skeemassa!"
+		"en": "Property not in form schema",
+		"sv": "Egenskapen finns inte i formulärets schema",
+		"fi": "Kenttä ei ole lomakkeen skeemassa"
 	},
 	"DOCUMENT_NO_EDIT_RIGHTS_TO_FORM": {
 		"en": "Insufficient rights to use the form",

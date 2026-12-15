@@ -55,6 +55,9 @@ const configure = async (app: App) => {
 	});
 	app.useBodyParser("json", { limit: "10mb" });
 	app.useStaticAssets("static");
+	const server = app.getHttpServer();
+	// Allow 10 minutes to receive the complete request body.
+	server.requestTimeout = 10 * 60 * 1000;
 	return app;
 };
 
@@ -95,7 +98,9 @@ const addSwagger = async (app: App) => {
 			createErrorResponseSwaggerForStatus(422),
 			createErrorResponseSwaggerForStatus(500)
 		)
-		.build()
+		.build(),
+	// The default factory appends the version (e.g. "_1") to ids of methods with @Version, but we want stable ids.
+	{ operationIdFactory: (controllerKey, methodKey) => `${controllerKey}_${methodKey}` }
 	);
 
 	// These need to be initialized before SwaggerService can patch the document.

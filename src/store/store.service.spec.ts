@@ -1,7 +1,7 @@
 import { AxiosRequestConfig } from "axios";
 import { StoreConfig, StoreService } from "./store.service";
 import { RestClientService } from "src/rest-client/rest-client.service";
-import { getQueryVocabulary } from "./store-query";
+import { getQueryVocabulary } from "./lucene-query";
 import { uuid } from "src/utils";
 
 describe("StoreService", () => {

@@ -5,7 +5,7 @@ import { HttpException } from "@nestjs/common";
 import { JSONSchemaObject } from "src/json-schema.utils";
 import { ElasticQuery, ElasticQueryBoolNode } from "src/elastic/elastic.service";
 
-export type TaxaFilters = Record<string, MaybeArray<string> | boolean>;
+export type TaxaFilters = Record<string, MaybeArray<string> | boolean | undefined>;
 
 type AggregateNode = Record<string, { terms: { field: string, size: number }, aggs?: AggregateNode }>;
 
@@ -153,6 +153,9 @@ const applyFiltersToElasticQuery = (filters: TaxaFilters = {}, filtersSchema: JS
 				throw new HttpException(`Unknown filter '${param}'`, 422);
 			}
 			let arg = filters![param];
+			if (arg === undefined) {
+				continue;
+			}
 			if (typeof arg === "boolean") {
 				addToBooleanQueryFilter(param, arg, elasticQuery);
 				continue;

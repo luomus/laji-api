@@ -179,6 +179,15 @@ type Query @extraSchemaDefinitionDirective(
   directives: {transport: [{subgraph: "Laji-API", kind: "rest", location: "http://localhost:3005", headers: [["Accept", "application/json"]]}]}
 ) @join__type(graph: LAJI_API)  {
   """
+  Flush API Redis cache and in-memory cache
+  """
+  AppController_flush: JSON @httpOperation(
+    subgraph: "Laji-API"
+    path: "/flush-cache"
+    operationSpecificHeaders: [["accept", "application/json"]]
+    httpMethod: GET
+  )
+  """
   Get participants of a form. Only for form admins.
   """
   FormsController_getParticipants(
@@ -504,6 +513,10 @@ type Query @extraSchemaDefinitionDirective(
     """
     Person_Token: String
     """
+    Limit the list of documents to a certain named place
+    """
+    namedPlace: String
+    """
     Limit the list of documents to a certain collection
     """
     collectionID: String
@@ -511,16 +524,12 @@ type Query @extraSchemaDefinitionDirective(
     Limit the list of documents to a certain form
     """
     formID: String
-    """
-    Limit the list of documents to a certain named place
-    """
-    namedPlace: String
   ): [DocumentCountItemResponse] @httpOperation(
     subgraph: "Laji-API"
     path: "/documents/count/byYear"
     operationSpecificHeaders: [["Person-Token", "{args.Person_Token}"], ["accept", "application/json"]]
     httpMethod: GET
-    queryParamArgMap: "{\"collectionID\":\"collectionID\",\"formID\":\"formID\",\"namedPlace\":\"namedPlace\"}"
+    queryParamArgMap: "{\"namedPlace\":\"namedPlace\",\"collectionID\":\"collectionID\",\"formID\":\"formID\"}"
   )
   """
   Get the median date of documents for a named place
@@ -979,6 +988,7 @@ type Query @extraSchemaDefinitionDirective(
     schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
     """
     selectedFields: String
+    checklistVersion: queryInput_TaxaController_get_checklistVersion = current
     """
     Include media objects in the response. Defaults to false.
     """
@@ -991,13 +1001,12 @@ type Query @extraSchemaDefinitionDirective(
     Include red list evaluations in the response. Defaults to false.
     """
     includeRedListEvaluations: Boolean
-    checklistVersion: queryInput_TaxaController_get_checklistVersion = current
   ): LajiBackendTaxon @httpOperation(
     subgraph: "Laji-API"
     path: "/taxa/{args.id}"
     operationSpecificHeaders: [["accept", "application/json"]]
     httpMethod: GET
-    queryParamArgMap: "{\"selectedFields\":\"selectedFields\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"checklistVersion\":\"checklistVersion\"}"
+    queryParamArgMap: "{\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\"}"
   )
   """
   Get children of a taxon
@@ -7763,6 +7772,460 @@ type Query @extraSchemaDefinitionDirective(
     httpMethod: GET
     queryParamArgMap: "{\"address\":\"address\",\"latlng\":\"latlng\",\"components\":\"components\"}"
   )
+  """
+  Get a page of taxa with filters
+  """
+  TaxaController_getPageWithFilters(
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    page: Int = 1
+    pageSize: Int = 20
+    """
+    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
+    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
+    """
+    selectedFields: String
+    checklistVersion: mutationInput_TaxaController_getPageWithFilters_checklistVersion = current
+    """
+    Include media objects in the response. Defaults to false.
+    """
+    includeMedia: Boolean
+    """
+    Include description objects in the response. Defaults to false.
+    """
+    includeDescriptions: Boolean
+    """
+    Include red list evaluations in the response. Defaults to false.
+    """
+    includeRedListEvaluations: Boolean
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    """
+    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
+    Order defaults to 'asc'. The sort field and order are separated by a space character.
+    
+    Defaults to 'taxonomic'
+    """
+    sortOrder: String = "taxonomic"
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    input: TaxaController_getPageWithFilters_request_Input
+  ): TaxaController_getPageWithFilters_200_response @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"page\":\"page\",\"pageSize\":\"pageSize\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
+  )
+  """
+  Get an aggregate of taxa with filters
+  """
+  TaxaController_getAggregateWithFilters(
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    """
+    Aggregate by these fields. Multiple values are separated by a comma (,). Different aggregations can be made at the
+    same time using semicolon as separator (;) and aggregates can be named giving "=name" at the end of each
+    aggregation.
+    
+    Result will have aggregations property object where the keys of the object are either the field(s) that were used
+    or the name if it was given.
+    """
+    aggregateBy: String
+    checklistVersion: mutationInput_TaxaController_getAggregateWithFilters_checklistVersion = current
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    aggregateSize: Float = 10
+    input: TaxaController_getAggregateWithFilters_request_Input
+  ): JSON @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa/aggregate"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"aggregateBy\":\"aggregateBy\",\"checklistVersion\":\"checklistVersion\",\"parentTaxonId\":\"parentTaxonId\",\"includeHidden\":\"includeHidden\",\"aggregateSize\":\"aggregateSize\"}"
+  )
+  """
+  Get a page of species with filters
+  """
+  TaxaController_getSpeciesPageWithFilters(
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    page: Int = 1
+    pageSize: Int = 20
+    """
+    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
+    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
+    """
+    selectedFields: String
+    checklistVersion: mutationInput_TaxaController_getSpeciesPageWithFilters_checklistVersion = current
+    """
+    Include media objects in the response. Defaults to false.
+    """
+    includeMedia: Boolean
+    """
+    Include description objects in the response. Defaults to false.
+    """
+    includeDescriptions: Boolean
+    """
+    Include red list evaluations in the response. Defaults to false.
+    """
+    includeRedListEvaluations: Boolean
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    """
+    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
+    Order defaults to 'asc'. The sort field and order are separated by a space character.
+    
+    Defaults to 'taxonomic'
+    """
+    sortOrder: String = "taxonomic"
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    input: TaxaController_getSpeciesPageWithFilters_request_Input
+  ): TaxaController_getSpeciesPageWithFilters_200_response @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa/species"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"page\":\"page\",\"pageSize\":\"pageSize\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
+  )
+  """
+  Get a species aggregate with filters
+  """
+  TaxaController_getSpeciesAggregateWithFilters(
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    """
+    Filter based on given informal groups. Multiple values are separated by a comma (,).
+    """
+    informalTaxonGroups: String
+    """
+    Filter by comma separated ids
+    """
+    id: String
+    """
+    Aggregate by these fields. Multiple values are separated by a comma (,). Different aggregations can be made at the
+    same time using semicolon as separator (;) and aggregates can be named giving "=name" at the end of each
+    aggregation.
+    
+    Result will have aggregations property object where the keys of the object are either the field(s) that were used
+    or the name if it was given.
+    """
+    aggregateBy: String
+    aggregateSize: Float = 10
+    checklistVersion: mutationInput_TaxaController_getSpeciesAggregateWithFilters_checklistVersion = current
+    """
+    true: Will include only invasive taxa.
+    false: Will exclude invasive taxa.
+    """
+    invasiveSpecies: Boolean
+    """
+    true: Will include only finnish taxa.
+    false: Will exclude finnish taxa.
+    """
+    finnish: Boolean
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    input: TaxaController_getSpeciesAggregateWithFilters_request_Input
+  ): LajiBackendTaxon @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa/species/aggregate"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"aggregateBy\":\"aggregateBy\",\"aggregateSize\":\"aggregateSize\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"parentTaxonId\":\"parentTaxonId\",\"includeHidden\":\"includeHidden\"}"
+  )
+  """
+  Get children of a taxon
+  """
+  TaxaController_getTaxonChildrenWithFilters(
+    """
+    Filter by comma separated ids
+    """
+    id: String
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    """
+    Filter based on given informal groups. Multiple values are separated by a comma (,).
+    """
+    informalTaxonGroups: String
+    """
+    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
+    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
+    """
+    selectedFields: String
+    checklistVersion: mutationInput_TaxaController_getTaxonChildrenWithFilters_checklistVersion = current
+    """
+    true: Will include only invasive taxa.
+    false: Will exclude invasive taxa.
+    """
+    invasiveSpecies: Boolean
+    """
+    true: Will include only finnish taxa.
+    false: Will exclude finnish taxa.
+    """
+    finnish: Boolean
+    """
+    Include media objects in the response. Defaults to false.
+    """
+    includeMedia: Boolean
+    """
+    Include description objects in the response. Defaults to false.
+    """
+    includeDescriptions: Boolean
+    """
+    Include red list evaluations in the response. Defaults to false.
+    """
+    includeRedListEvaluations: Boolean
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    """
+    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
+    Order defaults to 'asc'. The sort field and order are separated by a space character.
+    
+    Defaults to 'taxonomic'
+    """
+    sortOrder: String = "taxonomic"
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    input: LajiBackendTaxon_Input
+  ): TaxaController_getTaxonChildrenWithFilters_201_response @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa/{args.id}/children"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
+  )
+  """
+  Get parents of a taxon
+  """
+  TaxaController_getTaxonParentsWithFilters(
+    """
+    Filter by comma separated ids
+    """
+    id: String
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    """
+    Filter based on given informal groups. Multiple values are separated by a comma (,).
+    """
+    informalTaxonGroups: String
+    """
+    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
+    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
+    """
+    selectedFields: String
+    checklistVersion: mutationInput_TaxaController_getTaxonParentsWithFilters_checklistVersion = current
+    """
+    true: Will include only invasive taxa.
+    false: Will exclude invasive taxa.
+    """
+    invasiveSpecies: Boolean
+    """
+    true: Will include only finnish taxa.
+    false: Will exclude finnish taxa.
+    """
+    finnish: Boolean
+    """
+    Include media objects in the response. Defaults to false.
+    """
+    includeMedia: Boolean
+    """
+    Include description objects in the response. Defaults to false.
+    """
+    includeDescriptions: Boolean
+    """
+    Include red list evaluations in the response. Defaults to false.
+    """
+    includeRedListEvaluations: Boolean
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    """
+    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
+    Order defaults to 'asc'. The sort field and order are separated by a space character.
+    
+    Defaults to 'taxonomic'
+    """
+    sortOrder: String = "taxonomic"
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    input: TaxaController_getTaxonParentsWithFilters_request_Input
+  ): TaxaController_getTaxonParentsWithFilters_200_response @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa/{args.id}/parents"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
+  )
+  """
+  Get species and subspecies of a taxon with filters
+  """
+  TaxaController_getTaxonSpeciesPageWithFilters(
+    """
+    Filter by comma separated ids
+    """
+    id: String
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    page: Int = 1
+    pageSize: Int = 20
+    """
+    Filter based on given informal groups. Multiple values are separated by a comma (,).
+    """
+    informalTaxonGroups: String
+    """
+    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
+    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
+    """
+    selectedFields: String
+    checklistVersion: mutationInput_TaxaController_getTaxonSpeciesPageWithFilters_checklistVersion = current
+    """
+    true: Will include only invasive taxa.
+    false: Will exclude invasive taxa.
+    """
+    invasiveSpecies: Boolean
+    """
+    true: Will include only finnish taxa.
+    false: Will exclude finnish taxa.
+    """
+    finnish: Boolean
+    """
+    Include media objects in the response. Defaults to false.
+    """
+    includeMedia: Boolean
+    """
+    Include description objects in the response. Defaults to false.
+    """
+    includeDescriptions: Boolean
+    """
+    Include red list evaluations in the response. Defaults to false.
+    """
+    includeRedListEvaluations: Boolean
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    """
+    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
+    Order defaults to 'asc'. The sort field and order are separated by a space character.
+    
+    Defaults to 'taxonomic'
+    """
+    sortOrder: String = "taxonomic"
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    input: TaxaController_getTaxonSpeciesPageWithFilters_request_Input
+  ): TaxaController_getTaxonSpeciesPageWithFilters_200_response @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa/{args.id}/species"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"page\":\"page\",\"pageSize\":\"pageSize\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
+  )
+  """
+  Get an aggregate of species and subspecies of a taxon with filters
+  """
+  TaxaController_getTaxonSpeciesAggregateWithFilters(
+    """
+    Filter by comma separated ids
+    """
+    id: String
+    """
+    Include taxa from the specified checklists (defaults to FinBIF master checklist)
+    """
+    checklist: String = "MR.1"
+    """
+    Filter based on given informal groups. Multiple values are separated by a comma (,).
+    """
+    informalTaxonGroups: String
+    """
+    Aggregate by these fields. Multiple values are separated by a comma (,). Different aggregations can be made at the
+    same time using semicolon as separator (;) and aggregates can be named giving "=name" at the end of each
+    aggregation.
+    
+    Result will have aggregations property object where the keys of the object are either the field(s) that were used
+    or the name if it was given.
+    """
+    aggregateBy: String
+    aggregateSize: Float = 10
+    checklistVersion: mutationInput_TaxaController_getTaxonSpeciesAggregateWithFilters_checklistVersion = current
+    """
+    true: Will include only invasive taxa.
+    false: Will exclude invasive taxa.
+    """
+    invasiveSpecies: Boolean
+    """
+    true: Will include only finnish taxa.
+    false: Will exclude finnish taxa.
+    """
+    finnish: Boolean
+    """
+    Filter based on parent taxon id
+    """
+    parentTaxonId: String
+    """
+    true: Will show hidden taxa
+    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
+    """
+    includeHidden: Boolean
+    input: TaxaController_getTaxonSpeciesAggregateWithFilters_request_Input
+  ): LajiBackendTaxon @httpOperation(
+    subgraph: "Laji-API"
+    path: "/taxa/{args.id}/species/aggregate"
+    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
+    httpMethod: POST
+    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"aggregateBy\":\"aggregateBy\",\"aggregateSize\":\"aggregateSize\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"parentTaxonId\":\"parentTaxonId\",\"includeHidden\":\"includeHidden\"}"
+  )
 }
 
 type Participant @join__type(graph: LAJI_API)  {
@@ -8192,6 +8655,10 @@ type store_document @join__type(graph: LAJI_API)  {
   id: String
   _AT_type: String @resolveRootField(subgraph: "Laji-API", field: "@type") 
   secureLevel: String
+  """
+  List fields that have been transcribed by AI, separated by semicolons, so that it is easy to map them later to another solution. Use same formatting for fields as Excel import sheet first row headers.
+  """
+  AITranscriptionNotes: String
   """
   Leave empty if no sample taken, or if the sample is recorded separately
   """
@@ -10801,7 +11268,6 @@ type ApiUserEntity @join__type(graph: LAJI_API)  {
 }
 
 type ImagesPagedDto @join__type(graph: LAJI_API)  {
-  results: [Image]!
   currentPage: Float!
   pageSize: Float!
   total: Float!
@@ -10809,6 +11275,7 @@ type ImagesPagedDto @join__type(graph: LAJI_API)  {
   prevPage: Float
   nextPage: Float
   _AT_context: String! @resolveRootField(subgraph: "Laji-API", field: "@context") 
+  results: [Image]!
 }
 
 type Image @join__type(graph: LAJI_API)  {
@@ -10828,7 +11295,6 @@ type Image @join__type(graph: LAJI_API)  {
 }
 
 type AudioPagedDto @join__type(graph: LAJI_API)  {
-  results: [Audio]!
   currentPage: Float!
   pageSize: Float!
   total: Float!
@@ -10836,6 +11302,7 @@ type AudioPagedDto @join__type(graph: LAJI_API)  {
   prevPage: Float
   nextPage: Float
   _AT_context: String! @resolveRootField(subgraph: "Laji-API", field: "@context") 
+  results: [Audio]!
 }
 
 type Audio @join__type(graph: LAJI_API)  {
@@ -11199,7 +11666,6 @@ type store_publication @join__type(graph: LAJI_API)  {
 }
 
 type NewsPagedDto @join__type(graph: LAJI_API)  {
-  results: [LajiBackendNewsNode]!
   currentPage: Float!
   pageSize: Float!
   total: Float!
@@ -11207,12 +11673,10 @@ type NewsPagedDto @join__type(graph: LAJI_API)  {
   prevPage: Float
   nextPage: Float
   _AT_context: String! @resolveRootField(subgraph: "Laji-API", field: "@context") 
+  results: [LajiBackendNewsNode]!
 }
 
 type LajiBackendNewsNode @join__type(graph: LAJI_API)  {
-  external: Boolean!
-  externalURL: String
-  tag: String
   id: String!
   content: String
   title: String
@@ -11220,6 +11684,9 @@ type LajiBackendNewsNode @join__type(graph: LAJI_API)  {
   posted: String
   featuredImage: FeaturedImage
   modified: String
+  external: Boolean!
+  externalURL: String
+  tag: String
 }
 
 type LajiBackendCMSNode @join__type(graph: LAJI_API)  {
@@ -12994,460 +13461,6 @@ type Mutation @join__type(graph: LAJI_API)  {
     httpMethod: DELETE
   )
   """
-  Get a page of taxa with filters
-  """
-  TaxaController_getPageWithFilters(
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    page: Int = 1
-    pageSize: Int = 20
-    """
-    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
-    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
-    """
-    selectedFields: String
-    checklistVersion: mutationInput_TaxaController_getPageWithFilters_checklistVersion = current
-    """
-    Include media objects in the response. Defaults to false.
-    """
-    includeMedia: Boolean
-    """
-    Include description objects in the response. Defaults to false.
-    """
-    includeDescriptions: Boolean
-    """
-    Include red list evaluations in the response. Defaults to false.
-    """
-    includeRedListEvaluations: Boolean
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    """
-    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
-    Order defaults to 'asc'. The sort field and order are separated by a space character.
-    
-    Defaults to 'taxonomic'
-    """
-    sortOrder: String = "taxonomic"
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    input: TaxaController_getPageWithFilters_request_Input
-  ): TaxaController_getPageWithFilters_200_response @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"page\":\"page\",\"pageSize\":\"pageSize\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
-  )
-  """
-  Get an aggregate of taxa with filters
-  """
-  TaxaController_getAggregateWithFilters(
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    """
-    Aggregate by these fields. Multiple values are separated by a comma (,). Different aggregations can be made at the
-    same time using semicolon as separator (;) and aggregates can be named giving "=name" at the end of each
-    aggregation.
-    
-    Result will have aggregations property object where the keys of the object are either the field(s) that were used
-    or the name if it was given.
-    """
-    aggregateBy: String
-    checklistVersion: mutationInput_TaxaController_getAggregateWithFilters_checklistVersion = current
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    aggregateSize: Float = 10
-    input: TaxaController_getAggregateWithFilters_request_Input
-  ): JSON @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa/aggregate"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"aggregateBy\":\"aggregateBy\",\"checklistVersion\":\"checklistVersion\",\"parentTaxonId\":\"parentTaxonId\",\"includeHidden\":\"includeHidden\",\"aggregateSize\":\"aggregateSize\"}"
-  )
-  """
-  Get a page of species with filters
-  """
-  TaxaController_getSpeciesPageWithFilters(
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    page: Int = 1
-    pageSize: Int = 20
-    """
-    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
-    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
-    """
-    selectedFields: String
-    checklistVersion: mutationInput_TaxaController_getSpeciesPageWithFilters_checklistVersion = current
-    """
-    Include media objects in the response. Defaults to false.
-    """
-    includeMedia: Boolean
-    """
-    Include description objects in the response. Defaults to false.
-    """
-    includeDescriptions: Boolean
-    """
-    Include red list evaluations in the response. Defaults to false.
-    """
-    includeRedListEvaluations: Boolean
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    """
-    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
-    Order defaults to 'asc'. The sort field and order are separated by a space character.
-    
-    Defaults to 'taxonomic'
-    """
-    sortOrder: String = "taxonomic"
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    input: TaxaController_getSpeciesPageWithFilters_request_Input
-  ): TaxaController_getSpeciesPageWithFilters_200_response @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa/species"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"page\":\"page\",\"pageSize\":\"pageSize\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
-  )
-  """
-  Get a species aggregate with filters
-  """
-  TaxaController_getSpeciesAggregateWithFilters(
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    """
-    Filter based on given informal groups. Multiple values are separated by a comma (,).
-    """
-    informalTaxonGroups: String
-    """
-    Filter by comma separated ids
-    """
-    id: String
-    """
-    Aggregate by these fields. Multiple values are separated by a comma (,). Different aggregations can be made at the
-    same time using semicolon as separator (;) and aggregates can be named giving "=name" at the end of each
-    aggregation.
-    
-    Result will have aggregations property object where the keys of the object are either the field(s) that were used
-    or the name if it was given.
-    """
-    aggregateBy: String
-    aggregateSize: Float = 10
-    checklistVersion: mutationInput_TaxaController_getSpeciesAggregateWithFilters_checklistVersion = current
-    """
-    true: Will include only invasive taxa.
-    false: Will exclude invasive taxa.
-    """
-    invasiveSpecies: Boolean
-    """
-    true: Will include only finnish taxa.
-    false: Will exclude finnish taxa.
-    """
-    finnish: Boolean
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    input: TaxaController_getSpeciesAggregateWithFilters_request_Input
-  ): LajiBackendTaxon @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa/species/aggregate"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"aggregateBy\":\"aggregateBy\",\"aggregateSize\":\"aggregateSize\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"parentTaxonId\":\"parentTaxonId\",\"includeHidden\":\"includeHidden\"}"
-  )
-  """
-  Get children of a taxon
-  """
-  TaxaController_getTaxonChildrenWithFilters(
-    """
-    Filter by comma separated ids
-    """
-    id: String
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    """
-    Filter based on given informal groups. Multiple values are separated by a comma (,).
-    """
-    informalTaxonGroups: String
-    """
-    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
-    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
-    """
-    selectedFields: String
-    checklistVersion: mutationInput_TaxaController_getTaxonChildrenWithFilters_checklistVersion = current
-    """
-    true: Will include only invasive taxa.
-    false: Will exclude invasive taxa.
-    """
-    invasiveSpecies: Boolean
-    """
-    true: Will include only finnish taxa.
-    false: Will exclude finnish taxa.
-    """
-    finnish: Boolean
-    """
-    Include media objects in the response. Defaults to false.
-    """
-    includeMedia: Boolean
-    """
-    Include description objects in the response. Defaults to false.
-    """
-    includeDescriptions: Boolean
-    """
-    Include red list evaluations in the response. Defaults to false.
-    """
-    includeRedListEvaluations: Boolean
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    """
-    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
-    Order defaults to 'asc'. The sort field and order are separated by a space character.
-    
-    Defaults to 'taxonomic'
-    """
-    sortOrder: String = "taxonomic"
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    input: LajiBackendTaxon_Input
-  ): TaxaController_getTaxonChildrenWithFilters_201_response @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa/{args.id}/children"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
-  )
-  """
-  Get parents of a taxon
-  """
-  TaxaController_getTaxonParentsWithFilters(
-    """
-    Filter by comma separated ids
-    """
-    id: String
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    """
-    Filter based on given informal groups. Multiple values are separated by a comma (,).
-    """
-    informalTaxonGroups: String
-    """
-    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
-    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
-    """
-    selectedFields: String
-    checklistVersion: mutationInput_TaxaController_getTaxonParentsWithFilters_checklistVersion = current
-    """
-    true: Will include only invasive taxa.
-    false: Will exclude invasive taxa.
-    """
-    invasiveSpecies: Boolean
-    """
-    true: Will include only finnish taxa.
-    false: Will exclude finnish taxa.
-    """
-    finnish: Boolean
-    """
-    Include media objects in the response. Defaults to false.
-    """
-    includeMedia: Boolean
-    """
-    Include description objects in the response. Defaults to false.
-    """
-    includeDescriptions: Boolean
-    """
-    Include red list evaluations in the response. Defaults to false.
-    """
-    includeRedListEvaluations: Boolean
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    """
-    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
-    Order defaults to 'asc'. The sort field and order are separated by a space character.
-    
-    Defaults to 'taxonomic'
-    """
-    sortOrder: String = "taxonomic"
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    input: TaxaController_getTaxonParentsWithFilters_request_Input
-  ): TaxaController_getTaxonParentsWithFilters_200_response @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa/{args.id}/parents"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
-  )
-  """
-  Get species and subspecies of a taxon with filters
-  """
-  TaxaController_getTaxonSpeciesPageWithFilters(
-    """
-    Filter by comma separated ids
-    """
-    id: String
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    page: Int = 1
-    pageSize: Int = 20
-    """
-    Filter based on given informal groups. Multiple values are separated by a comma (,).
-    """
-    informalTaxonGroups: String
-    """
-    Select fields to include in the result. Multiple values are separated by a comma (,). Allows any value in the
-    schema. If the response is a page-like object (has "results"), it allows any field in the results' schema
-    """
-    selectedFields: String
-    checklistVersion: mutationInput_TaxaController_getTaxonSpeciesPageWithFilters_checklistVersion = current
-    """
-    true: Will include only invasive taxa.
-    false: Will exclude invasive taxa.
-    """
-    invasiveSpecies: Boolean
-    """
-    true: Will include only finnish taxa.
-    false: Will exclude finnish taxa.
-    """
-    finnish: Boolean
-    """
-    Include media objects in the response. Defaults to false.
-    """
-    includeMedia: Boolean
-    """
-    Include description objects in the response. Defaults to false.
-    """
-    includeDescriptions: Boolean
-    """
-    Include red list evaluations in the response. Defaults to false.
-    """
-    includeRedListEvaluations: Boolean
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    """
-    Sorting field of the species (one of 'taxonomic' | 'scientificName' | 'finnishName') and optional sort order 'desc' | 'asc'.
-    Order defaults to 'asc'. The sort field and order are separated by a space character.
-    
-    Defaults to 'taxonomic'
-    """
-    sortOrder: String = "taxonomic"
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    input: TaxaController_getTaxonSpeciesPageWithFilters_request_Input
-  ): TaxaController_getTaxonSpeciesPageWithFilters_200_response @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa/{args.id}/species"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"page\":\"page\",\"pageSize\":\"pageSize\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"selectedFields\":\"selectedFields\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"includeMedia\":\"includeMedia\",\"includeDescriptions\":\"includeDescriptions\",\"includeRedListEvaluations\":\"includeRedListEvaluations\",\"includeHidden\":\"includeHidden\",\"sortOrder\":\"sortOrder\",\"parentTaxonId\":\"parentTaxonId\"}"
-  )
-  """
-  Get an aggregate of species and subspecies of a taxon with filters
-  """
-  TaxaController_getTaxonSpeciesAggregateWithFilters(
-    """
-    Filter by comma separated ids
-    """
-    id: String
-    """
-    Include taxa from the specified checklists (defaults to FinBIF master checklist)
-    """
-    checklist: String = "MR.1"
-    """
-    Filter based on given informal groups. Multiple values are separated by a comma (,).
-    """
-    informalTaxonGroups: String
-    """
-    Aggregate by these fields. Multiple values are separated by a comma (,). Different aggregations can be made at the
-    same time using semicolon as separator (;) and aggregates can be named giving "=name" at the end of each
-    aggregation.
-    
-    Result will have aggregations property object where the keys of the object are either the field(s) that were used
-    or the name if it was given.
-    """
-    aggregateBy: String
-    aggregateSize: Float = 10
-    checklistVersion: mutationInput_TaxaController_getTaxonSpeciesAggregateWithFilters_checklistVersion = current
-    """
-    true: Will include only invasive taxa.
-    false: Will exclude invasive taxa.
-    """
-    invasiveSpecies: Boolean
-    """
-    true: Will include only finnish taxa.
-    false: Will exclude finnish taxa.
-    """
-    finnish: Boolean
-    """
-    Filter based on parent taxon id
-    """
-    parentTaxonId: String
-    """
-    true: Will show hidden taxa
-    false: Hidden taxa are skipped and their non-hidden children raised up in the tree.
-    """
-    includeHidden: Boolean
-    input: TaxaController_getTaxonSpeciesAggregateWithFilters_request_Input
-  ): LajiBackendTaxon @httpOperation(
-    subgraph: "Laji-API"
-    path: "/taxa/{args.id}/species/aggregate"
-    operationSpecificHeaders: [["Content-Type", "application/json"], ["accept", "application/json"]]
-    httpMethod: POST
-    queryParamArgMap: "{\"checklist\":\"checklist\",\"informalTaxonGroups\":\"informalTaxonGroups\",\"id\":\"id\",\"aggregateBy\":\"aggregateBy\",\"aggregateSize\":\"aggregateSize\",\"checklistVersion\":\"checklistVersion\",\"invasiveSpecies\":\"invasiveSpecies\",\"finnish\":\"finnish\",\"parentTaxonId\":\"parentTaxonId\",\"includeHidden\":\"includeHidden\"}"
-  )
-  """
   Register as an api user. The access token will be sent to your email. You can use this endpoint to create a new
   access token in case you forget it. Note that it won't delete existing tokens.
   """
@@ -13485,16 +13498,10 @@ type Mutation @join__type(graph: LAJI_API)  {
   """
   Upload image and get temporary id
   """
-  ImagesController_upload(
-    """
-    Person's authentication token. It is required.
-    """
-    Person_Token: String
-    input: ImagesController_upload_request_Input
-  ): FileUploadResponse @httpOperation(
+  ImagesController_upload(input: ImagesController_upload_request_Input) : FileUploadResponse @httpOperation(
     subgraph: "Laji-API"
     path: "/images"
-    operationSpecificHeaders: [["Person-Token", "{args.Person_Token}"], ["Content-Type", "multipart/form-data"], ["accept", "application/json"]]
+    operationSpecificHeaders: [["Content-Type", "multipart/form-data"], ["accept", "application/json"]]
     httpMethod: POST
   )
   """
@@ -13533,7 +13540,7 @@ type Mutation @join__type(graph: LAJI_API)  {
   """
   ImagesController_uploadMetadata(
     """
-    Person's authentication token. It is required.
+    Person's authentication token
     """
     Person_Token: String
     tempId: String!
@@ -13547,16 +13554,10 @@ type Mutation @join__type(graph: LAJI_API)  {
   """
   Upload audio and get temporary id
   """
-  AudioController_upload(
-    """
-    Person's authentication token. It is required.
-    """
-    Person_Token: String
-    input: AudioController_upload_request_Input
-  ): FileUploadResponse @httpOperation(
+  AudioController_upload(input: AudioController_upload_request_Input) : FileUploadResponse @httpOperation(
     subgraph: "Laji-API"
     path: "/audio"
-    operationSpecificHeaders: [["Person-Token", "{args.Person_Token}"], ["Content-Type", "multipart/form-data"], ["accept", "application/json"]]
+    operationSpecificHeaders: [["Content-Type", "multipart/form-data"], ["accept", "application/json"]]
     httpMethod: POST
   )
   """
@@ -13595,7 +13596,7 @@ type Mutation @join__type(graph: LAJI_API)  {
   """
   AudioController_uploadMetadata(
     """
-    Person's authentication token. It is required.
+    Person's authentication token
     """
     Person_Token: String
     tempId: String!
@@ -27139,6 +27140,110 @@ enum Crs @join__type(graph: LAJI_API)  {
   wgs84 @join__enumValue(graph: LAJI_API) 
 }
 
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getPageWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getAggregateWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getSpeciesPageWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getSpeciesAggregateWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getTaxonChildrenWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getTaxonParentsWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getTaxonSpeciesPageWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
+"""
+Checklist version to be used. Defaults to the latest version.
+"""
+enum mutationInput_TaxaController_getTaxonSpeciesAggregateWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
+  current @join__enumValue(graph: LAJI_API) 
+  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
+  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
+  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
+  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
+  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
+  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
+}
+
 enum Category @join__type(graph: LAJI_API)  {
   _ @enum(subgraph: "Laji-API", value: "\"\"")  @join__enumValue(graph: LAJI_API) 
   MHL_categoryGeneric @enum(subgraph: "Laji-API", value: "\"MHL.categoryGeneric\"")  @join__enumValue(graph: LAJI_API) 
@@ -31895,110 +32000,6 @@ enum mutationInput_DocumentsController_validate_type @join__type(graph: LAJI_API
 }
 
 """
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getPageWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getAggregateWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getSpeciesPageWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getSpeciesAggregateWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getTaxonChildrenWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getTaxonParentsWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getTaxonSpeciesPageWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
-Checklist version to be used. Defaults to the latest version.
-"""
-enum mutationInput_TaxaController_getTaxonSpeciesAggregateWithFilters_checklistVersion @join__type(graph: LAJI_API)  {
-  current @join__enumValue(graph: LAJI_API) 
-  MR_424 @enum(subgraph: "Laji-API", value: "\"MR.424\"")  @join__enumValue(graph: LAJI_API) 
-  MR_425 @enum(subgraph: "Laji-API", value: "\"MR.425\"")  @join__enumValue(graph: LAJI_API) 
-  MR_426 @enum(subgraph: "Laji-API", value: "\"MR.426\"")  @join__enumValue(graph: LAJI_API) 
-  MR_427 @enum(subgraph: "Laji-API", value: "\"MR.427\"")  @join__enumValue(graph: LAJI_API) 
-  MR_428 @enum(subgraph: "Laji-API", value: "\"MR.428\"")  @join__enumValue(graph: LAJI_API) 
-  MR_484 @enum(subgraph: "Laji-API", value: "\"MR.484\"")  @join__enumValue(graph: LAJI_API) 
-}
-
-"""
 Log level
 """
 enum mutationInput_LoggerController_log_level @join__type(graph: LAJI_API)  {
@@ -33527,6 +33528,10 @@ input store_document_Input @join__type(graph: LAJI_API)  {
   id: String
   _AT_type: String @resolveRootField(subgraph: "Laji-API", field: "@type") 
   secureLevel: Secure_level
+  """
+  List fields that have been transcribed by AI, separated by semicolons, so that it is easy to map them later to another solution. Use same formatting for fields as Excel import sheet first row headers.
+  """
+  AITranscriptionNotes: String
   """
   Leave empty if no sample taken, or if the sample is recorded separately
   """
