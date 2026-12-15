@@ -12,7 +12,7 @@ export class RedisCacheService implements OnModuleInit, OnApplicationShutdown {
 
 	async onModuleInit() {
 		this.client = await createClient({
-			url: this.config.get("REDIS_URL"), // Defaults to localhost on port 6379.
+			url: `redis://${this.config.get("REDIS_URL") || "localhost:6379"}`,
 		})
 		  .on("error", err => {
 				this.logger.error("Connecting to redis failed!");
