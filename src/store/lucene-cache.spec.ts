@@ -1,5 +1,5 @@
-import { getQueryVocabulary } from "./store-query";
-import { getCacheKeyForQuery, getCacheKeyForResource } from "./store-cache";
+import { getQueryVocabulary } from "./lucene-query";
+import { getCacheKeyForQuery, getCacheKeyForResource } from "./lucene-cache";
 
 type Schema = { collectionID: string, public: boolean, owner: string };
 
