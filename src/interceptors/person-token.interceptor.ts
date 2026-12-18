@@ -6,6 +6,7 @@ import { Reflector } from "@nestjs/core";
 import { AuthenticationEventService } from "src/authentication-event/authentication-event.service";
 import { ErrorCodeException } from "src/utils";
 import { ConfigService } from "@nestjs/config";
+import { TracerService } from "@nestjs/observe";
 
 /**
  * Extracts a person from the request's person token, implanting the person object into the request object so it can be
@@ -18,7 +19,8 @@ export class PersonTokenInterceptor implements NestInterceptor {
 		private personsService: PersonsService,
 		private reflector: Reflector,
 		private authenticationEventService: AuthenticationEventService,
-		private config: ConfigService
+		private config: ConfigService,
+		private tracerService: TracerService
 	) {}
 
 	async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<any>> {
@@ -38,9 +40,19 @@ export class PersonTokenInterceptor implements NestInterceptor {
 					throw error;
 				}
 			}
-			(request as any).person = await this.personsService.getByToken(personToken);
+			const person = await this.personsService.getByToken(personToken);
+			(request as any).person = person;
+			await this.tagPerson(person.id);
+		} else {
+			await this.tagPerson("IMPORTER");
 		}
 		return next.handle();
+	}
+
+	private async tagPerson(personID: string) {
+		await this.tracerService.createSpan("person", span => {
+			span.addTags({ personID });
+		});
 	}
 }
 
