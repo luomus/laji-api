@@ -12,9 +12,13 @@ import { documentsStoreConfig } from "./documents.module";
 import { Lang } from "src/common.dto";
 import { MailService } from "src/mail/mail.service";
 
+// @nestjs/observe is ESM-only, which Jest can't load.
+jest.mock("@nestjs/observe", () => ({ TracerService: class {} }));
+
 const mockPerson = (person: Partial<Person>) => ({ ...person, isImporter: () => false }) as Person;
 
 describe("DocumentsService caching", () => {
+
 	let service: DocumentsService;
 	const mockFormPermissionsService = {
 		findByCollectionIDAndPerson: jest.fn(),
