@@ -63,6 +63,9 @@ import { LoginModule } from "./login/login.module";
 import { PublicationsModule } from "./publications/publications.module";
 import { NewsModule } from "./news/news.module";
 import { GoogleModule } from "./google/google.module";
+import { createObserveModule } from "@nestjs/observe";
+
+export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
 	imports: [
@@ -79,6 +82,17 @@ import { GoogleModule } from "./google/google.module";
 				synchronize: true,
 				logging: false
 			})
+		}),
+		ObserveModule.forRoot({
+			enabled: !!process.env.OBSERVE_APP_KEY,
+			appKey: process.env.OBSERVE_APP_KEY,
+			appSecret: process.env.OBSERVE_APP_SECRET,
+			serviceId: "laji-api",
+			http: {
+				getUserId: (req) => {
+					return req.apiUser.systemID ?? "anonymous";
+				},
+			}
 		}),
 		RedisCacheModule,
 		ScheduleModule.forRoot(),

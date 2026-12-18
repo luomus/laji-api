@@ -1,7 +1,7 @@
 import { NestFactory } from "@nestjs/core";
 import { NestExpressApplication }  from "@nestjs/platform-express";
 import { SwaggerModule, DocumentBuilder, OpenAPIObject } from "@nestjs/swagger";
-import { AppModule } from "./app.module";
+import { AppModule, ObserveInstrument } from "./app.module";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import { ConfigService } from "@nestjs/config";
 import { SwaggerService } from "./swagger/swagger.service";
@@ -40,6 +40,7 @@ export const createApp = (useLogger = true): Promise<App> => promisePipe(
 const create = (useLogger: boolean) => async (): Promise<App> => {
 	const appOptions: NestApplicationOptions = {
 		cors: true,
+		instrument: ObserveInstrument
 	};
 	if (!useLogger) {
 		appOptions.logger = false;
